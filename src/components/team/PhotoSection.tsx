@@ -198,13 +198,17 @@ const PhotoSection = () => {
         </motion.div>
       </section>
 
-      {/* Category strip */}
-      <div className="border-y border-border overflow-hidden">
-        <div className="flex gap-10 py-4 px-6 md:px-16 lg:px-24 text-xs tracking-[0.3em] uppercase text-muted-foreground whitespace-nowrap">
-          {["Events", "Nightlife", "Sports", "Portraits", "Brand Content", "Video"].map((t) => (
-            <span key={t} className="flex items-center gap-10">
-              {t} <span className="text-primary">✦</span>
-            </span>
+      {/* Category strip — continuous marquee */}
+      <div className="border-y border-border overflow-hidden marquee-mask" aria-hidden="true">
+        <div className="marquee-track flex w-max py-4 text-xs tracking-[0.3em] uppercase text-muted-foreground whitespace-nowrap">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0">
+              {["Events", "Nightlife", "Sports", "Portraits", "Proposals", "Brand Content", "Video"].map((t) => (
+                <span key={t} className="flex items-center gap-8 pr-8">
+                  {t} <span className="text-primary">✦</span>
+                </span>
+              ))}
+            </div>
           ))}
         </div>
       </div>
@@ -292,7 +296,7 @@ const PhotoSection = () => {
       {/* About */}
       <section className="px-6 md:px-16 lg:px-24 py-16 md:py-24 grid md:grid-cols-[1fr_1.2fr] gap-10 md:gap-16 items-center">
         <motion.div {...fadeUp} className="relative aspect-[4/5] overflow-hidden rounded-md">
-          <img src="/DSC07857.jpg" alt="Street portrait by Suave.sts" loading="lazy" className="w-full h-full object-cover" />
+          <img src="/suave/parade-day.jpg" alt="Parade day shot by Suave.sts" loading="lazy" className="w-full h-full object-cover object-[50%_35%]" />
           <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-md" />
         </motion.div>
         <motion.div {...fadeUp}>
