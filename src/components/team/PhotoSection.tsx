@@ -4,18 +4,25 @@ import { Button } from "@/components/ui/button";
 import BookingDialog from "@/components/BookingDialog";
 import suaveSts from "@/assets/suave-sts.jpg";
 
-type Category = "Sports" | "Nightlife" | "Lifestyle" | "Studio";
+type Category = "Sports" | "Events" | "Lifestyle";
 
-const work: { src: string; title: string; category: Category }[] = [
+const work: { src: string; title: string; category: Category; wide?: boolean; pos?: string }[] = [
+  { src: "/suave/takedown.jpg", title: "Takedown", category: "Sports", wide: true },
   { src: "/54714191642_027527d4fa_b.jpg", title: "Game Night", category: "Sports" },
-  { src: "/DSC07881.jpg", title: "Behind the Decks", category: "Nightlife" },
-  { src: "/DSC06511-Enhanced-NR-2.jpg", title: "In Session", category: "Studio" },
+  { src: "/suave/she-said-yes.jpg", title: "She Said Yes", category: "Lifestyle" },
+  { src: "/DSC07881.jpg", title: "Behind the Decks", category: "Events" },
+  { src: "/suave/locked-in.jpg", title: "Locked In", category: "Sports" },
+  { src: "/suave/parade-day.jpg", title: "Parade Day", category: "Lifestyle" },
+  { src: "/suave/gala-night.jpg", title: "Gala Night", category: "Events", wide: true },
+  { src: "/DSC06511-Enhanced-NR-2.jpg", title: "In Session", category: "Lifestyle" },
+  { src: "/suave/chalk-up.jpg", title: "Chalk Up", category: "Sports" },
+  { src: "/suave/run-it-back.jpg", title: "Run It Back", category: "Sports" },
   { src: "/DSC07857.jpg", title: "After Hours", category: "Lifestyle" },
-  { src: "/DSC05775.jpg", title: "The Grind", category: "Sports" },
   { src: "/DSC09481.jpg", title: "Fresh Cut", category: "Lifestyle" },
+  { src: "/DSC05775.jpg", title: "The Grind", category: "Sports" },
 ];
 
-const filters: ("All" | Category)[] = ["All", "Sports", "Nightlife", "Lifestyle", "Studio"];
+const filters: ("All" | Category)[] = ["All", "Sports", "Events", "Lifestyle"];
 
 const services = [
   {
@@ -30,8 +37,8 @@ const services = [
   },
   {
     n: "03",
-    title: "Portraits & Brand Content",
-    body: "Artists, barbers, small businesses and creators. Clean, styled shots ready for social media.",
+    title: "Portraits & Moments",
+    body: "Proposals, galas, portraits and brand content for artists, barbers and small businesses.",
   },
 ];
 
@@ -218,7 +225,7 @@ const PhotoSection = () => {
           </div>
         </motion.div>
 
-        <motion.div layout className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+        <motion.div layout className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 grid-flow-dense">
           <AnimatePresence mode="popLayout">
             {shown.map((w, i) => (
               <motion.button
@@ -229,7 +236,7 @@ const PhotoSection = () => {
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.35 }}
                 onClick={() => setOpen(i)}
-                className="group relative aspect-[3/4] overflow-hidden rounded-md bg-muted text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className={`group relative ${w.wide ? "col-span-2 aspect-[3/2]" : "aspect-[3/4]"} overflow-hidden rounded-md bg-muted text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
                 aria-label={`Open ${w.title}`}
               >
                 <img
@@ -248,20 +255,6 @@ const PhotoSection = () => {
           </AnimatePresence>
         </motion.div>
 
-        <a
-          href="https://www.flickr.com/photos/202447537@N08/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group mt-10 inline-flex items-center gap-4 border-t border-border pt-8 w-full"
-        >
-          <span className="text-xs tracking-[0.25em] uppercase text-muted-foreground group-hover:text-primary transition-colors">
-            Full portfolio
-          </span>
-          <span className="h-px flex-1 bg-border group-hover:bg-primary/40 transition-colors" />
-          <span className="text-xs tracking-[0.2em] uppercase text-muted-foreground group-hover:text-primary transition-colors">
-            Flickr →
-          </span>
-        </a>
       </section>
 
       {/* Services */}
