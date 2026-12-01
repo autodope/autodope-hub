@@ -143,36 +143,46 @@ const Lightbox = ({
 const PhotoSection = () => {
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [open, setOpen] = useState<number | null>(null);
+  const [showBar, setShowBar] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowBar(window.scrollY > window.innerHeight * 0.7);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const shown = filter === "All" ? work : work.filter((w) => w.category === filter);
+  // On the 2-column phone grid, drop a dangling last tile so the grid ends on a full row
+  const mobileCells = shown.reduce((n, w) => n + (w.wide ? 2 : 1), 0);
+  const hideLastOnMobile = shown.length > 2 && mobileCells % 2 === 1 && !shown[shown.length - 1].wide;
 
   return (
     <div className="bg-background text-foreground">
       {/* Hero */}
-      <section className="relative w-full min-h-[88vh] overflow-hidden flex items-end">
+      <section className="relative w-full min-h-[calc(100svh-92px)] md:min-h-[88vh] overflow-hidden flex items-end">
         <img
           src={suaveSts}
           alt="Suave.sts"
-          className="absolute inset-0 w-full h-full object-cover object-[center_30%] md:object-[70%_30%]"
+          className="absolute inset-0 w-full h-full object-cover object-[40%_0%] md:object-[70%_30%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-background/10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background from-[8%] via-background/50 via-[40%] to-transparent md:from-background md:via-background/40 md:to-background/10" />
         <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/30 to-transparent" />
 
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.1 }}
-          className="relative w-full px-6 md:px-16 lg:px-24 pb-14 md:pb-20"
+          className="relative w-full px-6 md:px-16 lg:px-24 pb-10 md:pb-20"
         >
-          <p className="text-primary text-xs md:text-sm tracking-[0.3em] uppercase mb-3 font-medium">
+          <p className="text-primary text-[11px] md:text-sm tracking-[0.25em] md:tracking-[0.3em] uppercase mb-3 font-medium">
             Photographer · Videographer
           </p>
           <h2 className="font-display text-7xl md:text-9xl lg:text-[11rem] tracking-wider leading-[0.85] text-glow">
             Suave<span className="text-primary">.sts</span>
           </h2>
-          <p className="mt-5 max-w-md text-lg text-foreground/80">
+          <p className="mt-4 md:mt-5 max-w-md text-base md:text-lg text-foreground/80">
             The right angle at the right time. Events, athletes and the culture, on photo and video.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className="mt-6 md:mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
             <BookButton className="px-10 py-6 text-base" />
             <a
               href="#work"
@@ -236,7 +246,7 @@ const PhotoSection = () => {
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.35 }}
                 onClick={() => setOpen(i)}
-                className={`group relative ${w.wide ? "col-span-2 aspect-[3/2]" : "aspect-[3/4]"} overflow-hidden rounded-md bg-muted text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+                className={`group relative ${w.wide ? "col-span-2 aspect-[3/2]" : "aspect-[3/4]"} ${hideLastOnMobile && i === shown.length - 1 ? "hidden md:block" : ""} overflow-hidden rounded-md bg-muted text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
                 aria-label={`Open ${w.title}`}
               >
                 <img
@@ -246,8 +256,8 @@ const PhotoSection = () => {
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300" />
-                <div className="absolute bottom-0 left-0 p-4 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 transition-all duration-300">
-                  <p className="font-display text-xl md:text-2xl tracking-wider">{w.title}</p>
+                <div className="absolute bottom-0 left-0 p-3 md:p-4 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 transition-all duration-300">
+                  <p className="font-display text-lg md:text-2xl tracking-wider leading-tight">{w.title}</p>
                   <p className="text-[10px] tracking-[0.25em] uppercase text-primary">{w.category}</p>
                 </div>
               </motion.button>
@@ -323,7 +333,11 @@ const PhotoSection = () => {
       </section>
 
       {/* Mobile sticky book bar */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 p-3 bg-background/90 backdrop-blur border-t border-border">
+      <div
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-background/90 backdrop-blur border-t border-border transition-transform duration-300 ${
+          showBar ? "translate-y-0" : "translate-y-full"
+        }`}
+      >
         <BookButton className="w-full py-6 text-base" />
       </div>
       <div className="md:hidden h-20" />
