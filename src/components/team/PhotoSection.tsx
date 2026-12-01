@@ -1,192 +1,347 @@
-import { useRef } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import BookingDialog from "@/components/BookingDialog";
 import suaveSts from "@/assets/suave-sts.jpg";
 
-const portfolioImages = [
-  "/54714191642_027527d4fa_b.jpg",
-  "/DSC05775.jpg",
-  "/DSC06511-Enhanced-NR-2.jpg",
-  "/DSC07857.jpg",
-  "/DSC07881.jpg",
-  "/DSC09481.jpg",
+type Category = "Sports" | "Nightlife" | "Lifestyle" | "Studio";
+
+const work: { src: string; title: string; category: Category }[] = [
+  { src: "/54714191642_027527d4fa_b.jpg", title: "Game Night", category: "Sports" },
+  { src: "/DSC07881.jpg", title: "Behind the Decks", category: "Nightlife" },
+  { src: "/DSC06511-Enhanced-NR-2.jpg", title: "In Session", category: "Studio" },
+  { src: "/DSC07857.jpg", title: "After Hours", category: "Lifestyle" },
+  { src: "/DSC05775.jpg", title: "The Grind", category: "Sports" },
+  { src: "/DSC09481.jpg", title: "Fresh Cut", category: "Lifestyle" },
 ];
 
-// Tilt-enabled portfolio photo tile
-const TiltPhoto = ({ url, index }: { url: string; index: number }) => {
-  const tiltRef = useRef<HTMLDivElement>(null);
+const filters: ("All" | Category)[] = ["All", "Sports", "Nightlife", "Lifestyle", "Studio"];
 
-  const onMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = tiltRef.current;
-    if (!el) return;
-    const { left, top, width, height } = el.getBoundingClientRect();
-    const x = (e.clientX - left) / width - 0.5;
-    const y = (e.clientY - top) / height - 0.5;
-    el.style.transition = "transform 0.08s linear";
-    el.style.transform = `perspective(700px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg) scale3d(1.04,1.04,1.04)`;
-  };
+const services = [
+  {
+    n: "01",
+    title: "Events & Nightlife",
+    body: "Parties, club nights, DJ sets and live shows. Photos and video that capture the energy in the room.",
+  },
+  {
+    n: "02",
+    title: "Sports & Athletes",
+    body: "Game-day coverage, highlight shots and training content for players, teams and leagues.",
+  },
+  {
+    n: "03",
+    title: "Portraits & Brand Content",
+    body: "Artists, barbers, small businesses and creators. Clean, styled shots ready for social media.",
+  },
+];
 
-  const onMouseLeave = () => {
-    const el = tiltRef.current;
-    if (!el) return;
-    el.style.transition = "transform 0.55s cubic-bezier(0.23,1,0.32,1)";
-    el.style.transform = "";
-  };
+const fadeUp = {
+  initial: { opacity: 0, y: 24 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.15 },
+  transition: { duration: 0.6 },
+};
 
+const PhoneIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.6 19.79 19.79 0 0 1 1.6 5.08 2 2 0 0 1 3.59 3h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 10.6a16 16 0 0 0 5.55 5.55l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+);
+const InstaIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+);
+
+const BookButton = ({ className = "" }: { className?: string }) => (
+  <BookingDialog defaultMember="suave">
+    <Button size="lg" className={`gradient-purple btn-shine text-primary-foreground font-semibold ${className}`}>
+      Book Suave
+    </Button>
+  </BookingDialog>
+);
+
+/* ── Lightbox ─────────────────────────────────────────────────────── */
+const Lightbox = ({
+  items,
+  index,
+  onClose,
+  onIndex,
+}: {
+  items: typeof work;
+  index: number;
+  onClose: () => void;
+  onIndex: (i: number) => void;
+}) => {
+  const next = useCallback(() => onIndex((index + 1) % items.length), [index, items.length, onIndex]);
+  const prev = useCallback(() => onIndex((index - 1 + items.length) % items.length), [index, items.length, onIndex]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") prev();
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [next, prev, onClose]);
+
+  const item = items[index];
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ delay: index * 0.07, duration: 0.5 }}
+      className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.title}
     >
-      <div
-        ref={tiltRef}
-        className="rounded-md overflow-hidden bg-muted"
-        style={{ willChange: "transform", breakInside: "avoid" }}
-        onMouseMove={onMouseMove}
-        onMouseLeave={onMouseLeave}
-      >
-        <img
-          src={url}
-          alt={`Suave.sts portfolio ${index + 1}`}
-          loading="lazy"
-          className="w-full h-auto block transition-transform duration-700 hover:scale-[1.04]"
+      <AnimatePresence mode="wait">
+        <motion.img
+          key={item.src}
+          src={item.src}
+          alt={item.title}
+          className="max-h-[86vh] max-w-[92vw] object-contain rounded-sm"
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          onClick={(e) => e.stopPropagation()}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          onDragEnd={(_, info) => {
+            if (info.offset.x < -60) next();
+            if (info.offset.x > 60) prev();
+          }}
         />
+      </AnimatePresence>
+
+      <div className="absolute bottom-6 left-0 right-0 text-center pointer-events-none">
+        <p className="text-foreground font-display text-2xl tracking-wider">{item.title}</p>
+        <p className="text-muted-foreground text-xs tracking-[0.25em] uppercase">
+          {item.category} · {index + 1} / {items.length}
+        </p>
       </div>
+
+      <button onClick={onClose} aria-label="Close" className="absolute top-5 right-5 h-11 w-11 rounded-full bg-white/10 hover:bg-white/20 text-foreground text-xl">×</button>
+      <button onClick={(e) => { e.stopPropagation(); prev(); }} aria-label="Previous photo" className="hidden md:flex absolute left-6 h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-primary text-foreground text-xl">←</button>
+      <button onClick={(e) => { e.stopPropagation(); next(); }} aria-label="Next photo" className="hidden md:flex absolute right-6 h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-primary text-foreground text-xl">→</button>
     </motion.div>
   );
 };
 
-const PhotoSection = () => (
-  <div className="bg-surface-light">
+/* ── Page section ─────────────────────────────────────────────────── */
+const PhotoSection = () => {
+  const [filter, setFilter] = useState<(typeof filters)[number]>("All");
+  const [open, setOpen] = useState<number | null>(null);
+  const shown = filter === "All" ? work : work.filter((w) => w.category === filter);
 
-    {/* ── Full-width Hero ──────────────────────────────────────────── */}
-    <div className="relative w-full h-[70vh] min-h-[500px] overflow-hidden">
-      <img
-        src={suaveSts}
-        alt="Suave.sts"
-        className="w-full h-full object-cover object-[center_35%]"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-[hsl(0_0%_95%)] via-transparent to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[hsl(0_0%_95%)]/60 via-transparent to-transparent" />
+  return (
+    <div className="bg-background text-foreground">
+      {/* Hero */}
+      <section className="relative w-full min-h-[88vh] overflow-hidden flex items-end">
+        <img
+          src={suaveSts}
+          alt="Suave.sts"
+          className="absolute inset-0 w-full h-full object-cover object-[center_30%] md:object-[70%_30%]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-background/10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/30 to-transparent" />
 
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.1 }}
-        className="absolute bottom-12 left-6 md:left-16 lg:left-24"
-      >
-        <p className="text-primary text-sm tracking-[0.3em] uppercase mb-2 font-medium">
-          Photographer / Videographer
-        </p>
-        <h2 className="font-display text-6xl md:text-8xl lg:text-9xl tracking-wider text-surface-light-foreground leading-none">
-          Suave<span className="text-primary">.sts</span>
-        </h2>
-      </motion.div>
-    </div>
-
-    {/* ── About ────────────────────────────────────────────────────── */}
-    <motion.div
-      initial={{ opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.65 }}
-      className="w-full px-6 md:px-16 lg:px-24 py-16 md:py-24"
-    >
-      <div className="max-w-3xl">
-        <h3 className="font-display text-4xl md:text-5xl tracking-wider text-surface-light-foreground mb-8">
-          About
-        </h3>
-        <p className="text-[hsl(0_0%_30%)] text-lg leading-relaxed mb-6">
-          Suave.sts is a cameraman that can always catch the vibe in any
-          scenario you put him in. Not only is he a great time to be around, but
-          he always knows how to get the right angle at the right time.
-        </p>
-        <p className="text-[hsl(0_0%_30%)] text-lg leading-relaxed">
-          His duality between taking photos/videos for events makes him
-          versatile for any type of moment that comes his way. He is always well
-          equipped to capture the perfect moment at any given time.
-        </p>
-      </div>
-    </motion.div>
-
-    {/* ── Portfolio Grid ───────────────────────────────────────────── */}
-    <div className="w-full px-6 md:px-16 lg:px-24 pb-16">
-      <motion.h3
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-40px" }}
-        transition={{ duration: 0.5 }}
-        className="font-display text-4xl md:text-5xl tracking-wider text-surface-light-foreground mb-10"
-      >
-        Portfolio
-      </motion.h3>
-      <div className="columns-2 md:columns-3 gap-3 md:gap-4">
-        {portfolioImages.map((url, i) => (
-          <div key={i} className="break-inside-avoid mb-3 md:mb-4">
-            <TiltPhoto url={url} index={i} />
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.1 }}
+          className="relative w-full px-6 md:px-16 lg:px-24 pb-14 md:pb-20"
+        >
+          <p className="text-primary text-xs md:text-sm tracking-[0.3em] uppercase mb-3 font-medium">
+            Photographer · Videographer
+          </p>
+          <h2 className="font-display text-7xl md:text-9xl lg:text-[11rem] tracking-wider leading-[0.85] text-glow">
+            Suave<span className="text-primary">.sts</span>
+          </h2>
+          <p className="mt-5 max-w-md text-lg text-foreground/80">
+            The right angle at the right time. Events, athletes and the culture, on photo and video.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <BookButton className="px-10 py-6 text-base" />
+            <a
+              href="#work"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("suave-work")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="text-sm tracking-[0.2em] uppercase text-foreground/80 hover:text-primary transition-colors"
+            >
+              See the work ↓
+            </a>
           </div>
-        ))}
+        </motion.div>
+      </section>
+
+      {/* Category strip */}
+      <div className="border-y border-border overflow-hidden">
+        <div className="flex gap-10 py-4 px-6 md:px-16 lg:px-24 text-xs tracking-[0.3em] uppercase text-muted-foreground whitespace-nowrap">
+          {["Events", "Nightlife", "Sports", "Portraits", "Brand Content", "Video"].map((t) => (
+            <span key={t} className="flex items-center gap-10">
+              {t} <span className="text-primary">✦</span>
+            </span>
+          ))}
+        </div>
       </div>
-    </div>
 
-    {/* ── Flickr ───────────────────────────────────────────────────── */}
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.5 }}
-      className="w-full px-6 md:px-16 lg:px-24 pb-14"
-    >
-      <a
-        href="https://www.flickr.com/photos/202447537@N08/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group inline-flex items-center gap-4 border-t border-[hsl(0_0%_80%)] pt-8 w-full"
-      >
-        <span className="text-xs tracking-[0.25em] uppercase text-[hsl(0_0%_50%)] transition-colors duration-300 group-hover:text-primary">
-          Full Portfolio
-        </span>
-        <span className="h-px flex-1 bg-[hsl(0_0%_80%)] transition-colors duration-300 group-hover:bg-primary/40" />
-        <span className="text-xs tracking-[0.2em] uppercase text-[hsl(0_0%_50%)] transition-colors duration-300 group-hover:text-primary">
-          Flickr →
-        </span>
-      </a>
-    </motion.div>
+      {/* Selected work */}
+      <section id="suave-work" className="px-6 md:px-16 lg:px-24 py-16 md:py-24 scroll-mt-16">
+        <motion.div {...fadeUp} className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+          <div>
+            <p className="text-primary text-xs tracking-[0.3em] uppercase mb-2">Portfolio</p>
+            <h3 className="font-display text-5xl md:text-6xl tracking-wider">Selected Work</h3>
+          </div>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter work">
+            {filters.map((f) => (
+              <button
+                key={f}
+                role="tab"
+                aria-selected={filter === f}
+                onClick={() => setFilter(f)}
+                className={`px-4 py-2 rounded-full text-xs tracking-[0.15em] uppercase border transition-colors ${
+                  filter === f
+                    ? "bg-primary border-primary text-primary-foreground"
+                    : "border-border text-muted-foreground hover:text-foreground hover:border-foreground/40"
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </motion.div>
 
-    {/* ── CTA ──────────────────────────────────────────────────────── */}
-    <div className="w-full px-6 md:px-16 lg:px-24 pb-20 space-y-6">
-      <BookingDialog defaultMember="suave">
-        <Button
-          size="lg"
-          className="gradient-purple btn-shine text-primary-foreground font-semibold px-12 py-6 text-lg"
-        >
-          Book Photographer
-        </Button>
-      </BookingDialog>
+        <motion.div layout className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+          <AnimatePresence mode="popLayout">
+            {shown.map((w, i) => (
+              <motion.button
+                layout
+                key={w.src}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.35 }}
+                onClick={() => setOpen(i)}
+                className="group relative aspect-[3/4] overflow-hidden rounded-md bg-muted text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                aria-label={`Open ${w.title}`}
+              >
+                <img
+                  src={w.src}
+                  alt={w.title}
+                  loading="lazy"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300" />
+                <div className="absolute bottom-0 left-0 p-4 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 transition-all duration-300">
+                  <p className="font-display text-xl md:text-2xl tracking-wider">{w.title}</p>
+                  <p className="text-[10px] tracking-[0.25em] uppercase text-primary">{w.category}</p>
+                </div>
+              </motion.button>
+            ))}
+          </AnimatePresence>
+        </motion.div>
 
-      <div className="flex flex-wrap gap-6 items-center">
         <a
-          href="tel:+18458578284"
-          className="flex items-center gap-2 text-sm text-[hsl(0_0%_40%)] hover:text-primary transition-colors duration-200"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.6 19.79 19.79 0 0 1 1.6 5.08 2 2 0 0 1 3.59 3h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 10.6a16 16 0 0 0 5.55 5.55l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          +1 (845) 857-8284
-        </a>
-        <a
-          href="https://www.instagram.com/suave.sts?igsh=cjZyZ2F0NHJucTZo"
+          href="https://www.flickr.com/photos/202447537@N08/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 text-sm text-[hsl(0_0%_40%)] hover:text-primary transition-colors duration-200"
+          className="group mt-10 inline-flex items-center gap-4 border-t border-border pt-8 w-full"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-          @suave.sts
+          <span className="text-xs tracking-[0.25em] uppercase text-muted-foreground group-hover:text-primary transition-colors">
+            Full portfolio
+          </span>
+          <span className="h-px flex-1 bg-border group-hover:bg-primary/40 transition-colors" />
+          <span className="text-xs tracking-[0.2em] uppercase text-muted-foreground group-hover:text-primary transition-colors">
+            Flickr →
+          </span>
         </a>
+      </section>
+
+      {/* Services */}
+      <section className="px-6 md:px-16 lg:px-24 py-16 md:py-24 bg-card border-y border-border">
+        <motion.div {...fadeUp}>
+          <p className="text-primary text-xs tracking-[0.3em] uppercase mb-2">What I Shoot</p>
+          <h3 className="font-display text-5xl md:text-6xl tracking-wider mb-12">Services</h3>
+        </motion.div>
+        <div className="grid md:grid-cols-3 gap-px bg-border rounded-lg overflow-hidden">
+          {services.map((s, i) => (
+            <motion.div
+              key={s.n}
+              {...fadeUp}
+              transition={{ duration: 0.5, delay: i * 0.08 }}
+              className="bg-card p-8 md:p-10 group hover:bg-secondary/40 transition-colors"
+            >
+              <p className="font-display text-primary text-3xl tracking-wider mb-6">{s.n}</p>
+              <h4 className="font-display text-3xl tracking-wider mb-3">{s.title}</h4>
+              <p className="text-muted-foreground leading-relaxed">{s.body}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* About */}
+      <section className="px-6 md:px-16 lg:px-24 py-16 md:py-24 grid md:grid-cols-[1fr_1.2fr] gap-10 md:gap-16 items-center">
+        <motion.div {...fadeUp} className="relative aspect-[4/5] overflow-hidden rounded-md">
+          <img src="/DSC07857.jpg" alt="Street portrait by Suave.sts" loading="lazy" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-md" />
+        </motion.div>
+        <motion.div {...fadeUp}>
+          <p className="text-primary text-xs tracking-[0.3em] uppercase mb-2">About</p>
+          <h3 className="font-display text-5xl md:text-6xl tracking-wider mb-8">Catch the Vibe</h3>
+          <p className="text-foreground/80 text-lg leading-relaxed mb-6">
+            Suave.sts is a cameraman who catches the vibe in any setting you put him in. He's a great
+            time to be around, and he always knows how to get the right angle at the right time.
+          </p>
+          <p className="text-foreground/80 text-lg leading-relaxed mb-10">
+            Shooting both photo and video makes him versatile for any moment that comes his way, from
+            a packed gym on game day to a late night behind the decks. He shows up equipped to capture it.
+          </p>
+          <div className="flex flex-wrap gap-6 items-center">
+            <a href="tel:+18458578284" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
+              <PhoneIcon /> +1 (845) 857-8284
+            </a>
+            <a
+              href="https://www.instagram.com/suave.sts?igsh=cjZyZ2F0NHJucTZo"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
+            >
+              <InstaIcon /> @suave.sts
+            </a>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* Closing CTA */}
+      <section className="relative overflow-hidden px-6 md:px-16 lg:px-24 py-20 md:py-28 text-center border-t border-border">
+        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(ellipse_at_center,hsl(var(--primary))_0%,transparent_65%)]" />
+        <motion.div {...fadeUp} className="relative">
+          <h3 className="font-display text-5xl md:text-7xl tracking-wider mb-4">Got an event coming up?</h3>
+          <p className="text-muted-foreground text-lg mb-8">Tell Suave the date and the vibe. He'll take it from there.</p>
+          <BookButton className="px-12 py-6 text-lg" />
+        </motion.div>
+      </section>
+
+      {/* Mobile sticky book bar */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 p-3 bg-background/90 backdrop-blur border-t border-border">
+        <BookButton className="w-full py-6 text-base" />
       </div>
+      <div className="md:hidden h-20" />
+
+      <AnimatePresence>
+        {open !== null && (
+          <Lightbox items={shown} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />
+        )}
+      </AnimatePresence>
     </div>
-  </div>
-);
+  );
+};
 
 export default PhotoSection;
